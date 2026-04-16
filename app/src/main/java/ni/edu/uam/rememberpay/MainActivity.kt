@@ -4,12 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ni.edu.uam.rememberpay.ui.theme.RememberPayTheme
+import java.text.SimpleDateFormat
+import java.util.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +30,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PagoServiciosScreen(modifier: Modifier = Modifier) {
 
@@ -36,6 +42,38 @@ fun PagoServiciosScreen(modifier: Modifier = Modifier) {
     var monto by remember { mutableStateOf("") }
     var fecha by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf("") }
+
+    // Estados para el DatePicker
+    val datePickerState = rememberDatePickerState()
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selectedDate = datePickerState.selectedDateMillis
+                    if (selectedDate != null) {
+                        val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+                        calendar.timeInMillis = selectedDate
+                        val format = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        format.timeZone = TimeZone.getTimeZone("UTC")
+                        fecha = format.format(calendar.time)
+                    }
+                    showDatePicker = false
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -86,12 +124,20 @@ fun PagoServiciosScreen(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 🔹 Campo fecha
+        // 🔹 Campo fecha (Ahora con DatePicker)
         OutlinedTextField(
             value = fecha,
-            onValueChange = { fecha = it },
+            onValueChange = { },
             label = { Text("Fecha de pago") },
-            modifier = Modifier.fillMaxWidth()
+            readOnly = true,
+            trailingIcon = {
+                IconButton(onClick = { showDatePicker = true }) {
+                    Icon(imageVector = Icons.Default.DateRange, contentDescription = "Seleccionar fecha")
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDatePicker = true }
         )
 
         Spacer(modifier = Modifier.height(16.dp))
